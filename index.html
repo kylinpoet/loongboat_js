@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>龙舟姿态识别 · 中学生实践项目</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+</head>
+<body>
+  <header class="hero">
+    <nav class="nav">
+      <div class="brand">
+        <span class="brand__dot"></span>
+        <span>龙舟姿态识别实验室</span>
+      </div>
+      <div class="tag">Pose + IoT</div>
+    </nav>
+    <div class="hero__content">
+      <div>
+        <p class="eyebrow">AI × 传统文化 × 物联网</p>
+        <h1>龙舟划水动作识别与语音指导</h1>
+        <p class="subtitle">
+          面向中学生的可视化实践项目：使用 TensorFlow.js 与 Teachable Machine Pose
+          构建简洁易用的动作识别系统，并通过 MQTT 向创客终端发出划水指令。
+        </p>
+        <div class="hero__actions">
+          <button id="startCamera" class="btn btn--primary">开启摄像头</button>
+          <button id="startRecognition" class="btn btn--ghost" disabled>开始识别</button>
+        </div>
+        <div class="hero__status" id="heroStatus">状态：等待初始化</div>
+      </div>
+      <div class="hero__card">
+        <h3>动作训练三步法</h3>
+        <ol>
+          <li>起手式：双手握桨抬至胸前，身体微前倾。</li>
+          <li>入水式：双手向前下方送桨，模拟入水。</li>
+          <li>出水式：向后上方拉桨并回收，完成一次划水。</li>
+        </ol>
+        <p class="tip">建议每个动作采集 20-30 张样本，光线充足、背景简洁。</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid">
+      <article class="card">
+        <h2>1. 获取与训练模型</h2>
+        <p>
+          使用 <a href="https://teachablemachine.withgoogle.com/" target="_blank" rel="noreferrer">Teachable Machine</a>
+          选择 <strong>Pose Project</strong>，分别创建「起手式」「入水式」「出水式」三个类别。
+          完成训练后导出 TensorFlow.js 模型，并将 <strong>模型 URL</strong> 粘贴到右侧输入框。
+        </p>
+        <ul>
+          <li>点击 <strong>Train Model</strong> 完成训练。</li>
+          <li>选择 <strong>Export Model → Upload</strong> 获取模型链接。</li>
+          <li>复制 <strong>Model URL</strong>（以 <code>.../model.json</code> 结尾）。</li>
+        </ul>
+        <div class="note">本页面已预置动作流程，只需替换模型链接即可演示。</div>
+      </article>
+
+      <article class="card">
+        <h2>2. 加载模型并识别</h2>
+        <label class="input-label" for="modelUrl">模型 URL</label>
+        <div class="input-row">
+          <input
+            id="modelUrl"
+            type="text"
+            placeholder="https://teachablemachine.withgoogle.com/models/xxxx/"
+          />
+          <button id="loadModel" class="btn btn--primary">加载模型</button>
+        </div>
+        <div class="status" id="modelStatus">模型状态：未加载</div>
+
+        <div class="viewer">
+          <div class="viewer__camera">
+            <canvas id="canvas"></canvas>
+            <div class="viewer__overlay">
+              <div class="label" id="poseLabel">等待识别</div>
+              <div class="progress">
+                <span id="poseConfidence">0%</span>
+              </div>
+            </div>
+          </div>
+          <div class="viewer__panel">
+            <h3>识别节奏</h3>
+            <ol id="sequence" class="sequence">
+              <li class="active">起手式</li>
+              <li>入水式</li>
+              <li>出水式</li>
+            </ol>
+            <div class="voice" id="voiceTip">语音提示：请做好起手式。</div>
+            <div class="count">完成次数：<span id="cycleCount">0</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>3. 物联网联动（MQTT）</h2>
+        <p>
+          当识别到完整的「起手式 → 入水式 → 出水式」动作周期后，系统会自动通过 MQTT
+          发布一次划水指令，方便创客终端执行动作或灯光效果。
+        </p>
+        <div class="mqtt-grid">
+          <div>
+            <label class="input-label" for="mqttUrl">Broker 地址</label>
+            <input id="mqttUrl" type="text" placeholder="wss://broker.example.com:8084/mqtt" />
+          </div>
+          <div>
+            <label class="input-label" for="mqttTopic">发布 Topic</label>
+            <input id="mqttTopic" type="text" value="dragonboat/paddle" />
+          </div>
+          <div>
+            <label class="input-label" for="mqttMessage">消息内容</label>
+            <input id="mqttMessage" type="text" value="paddle_once" />
+          </div>
+        </div>
+        <button id="connectMqtt" class="btn btn--ghost">连接 MQTT</button>
+        <div class="status" id="mqttStatus">MQTT 状态：未连接</div>
+      </article>
+
+      <article class="card">
+        <h2>教学建议</h2>
+        <ul class="checklist">
+          <li>先用 1-2 人演示动作，再让同学们分组采集样本。</li>
+          <li>每个动作保持 2 秒静止，确保姿态关键点稳定。</li>
+          <li>调节阈值，让识别更接近真实划水节奏。</li>
+          <li>课堂延伸：让 MQTT 控制 LED 或电机模拟划桨。</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© 2024 龙舟姿态识别实践项目</span>
+    <span>Made for STEM Education</span>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
